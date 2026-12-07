@@ -1,0 +1,473 @@
+.seamless-diff-switcher .panel.office-document {
+  display: flex;
+  flex-direction: column;
+  padding-top: 0;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.office-document {
+  .office-diff-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing);
+    padding: var(--spacing-half) var(--spacing);
+    background: var(--box-alt-background-color);
+    border-bottom: 1px solid var(--diff-border-color);
+    flex-shrink: 0;
+  }
+
+  .office-diff-toolbar-left,
+  .office-diff-toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing);
+    flex-wrap: wrap;
+  }
+
+  .office-kind-badge {
+    font-weight: var(--font-weight-semibold);
+    font-size: var(--font-size-sm);
+    padding: 2px 7px;
+    border-radius: 3px;
+    border: 1px solid var(--box-border-color);
+    background: var(--background-color);
+    color: var(--text-color);
+
+    &.is-word {
+      border-color: var(--accent-color);
+    }
+
+    &.is-excel {
+      border-color: var(--color-new);
+    }
+
+    &.is-powerpoint {
+      border-color: var(--color-conflicted);
+    }
+  }
+
+  .office-diff-summary {
+    font-size: var(--font-size-sm);
+    color: var(--text-color);
+  }
+
+  .office-diff-size {
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary-color);
+  }
+
+  .office-diff-body {
+    flex: 1 1 auto;
+    overflow: auto;
+    padding: var(--spacing);
+    user-select: text;
+  }
+
+  .office-diff-empty,
+  .office-diff-fallback {
+    padding: var(--spacing-double);
+    text-align: center;
+    color: var(--text-secondary-color);
+  }
+
+  .office-diff-notice {
+    padding: var(--spacing-half) var(--spacing);
+    margin-bottom: var(--spacing);
+    border-radius: var(--border-radius);
+    background: var(--file-warning-background-color);
+    border: 1px solid var(--file-warning-border-color);
+    color: var(--text-color);
+    font-size: var(--font-size-sm);
+  }
+
+  .office-inline-add {
+    background: var(--diff-add-inner-background-color);
+    color: var(--diff-add-text-color);
+    border-radius: 2px;
+    padding: 0 2px;
+  }
+
+  .office-inline-del {
+    background: var(--diff-delete-inner-background-color);
+    color: var(--diff-delete-text-color);
+    text-decoration: line-through;
+    border-radius: 2px;
+    padding: 0 2px;
+  }
+
+  // Word & PowerPoint block list
+  .office-word-section {
+    margin-bottom: var(--spacing-double);
+  }
+
+  .office-section-title {
+    margin: 0 0 var(--spacing-half) 0;
+    padding-bottom: var(--spacing-third);
+    font-size: var(--font-size);
+    font-weight: var(--font-weight-semibold);
+    color: var(--text-secondary-color);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border-bottom: 1px solid var(--diff-border-color);
+  }
+
+  .office-diff-blocks {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .office-diff-block {
+    display: flex;
+    align-items: stretch;
+    border-radius: 3px;
+    border-left: 3px solid transparent;
+    line-height: 1.5;
+
+    &.status-added {
+      background: var(--diff-add-background-color);
+      border-left-color: var(--diff-add-border-color);
+      color: var(--diff-add-text-color);
+    }
+
+    &.status-removed {
+      background: var(--diff-delete-background-color);
+      border-left-color: var(--diff-delete-border-color);
+      color: var(--diff-delete-text-color);
+    }
+
+    &.status-modified {
+      background: var(--box-alt-background-color);
+      border-left-color: var(--color-modified);
+      color: var(--diff-text-color);
+    }
+
+    &.is-heading-1 .office-paragraph-text {
+      font-size: 1.35em;
+      font-weight: var(--font-weight-semibold);
+    }
+
+    &.is-heading-2 .office-paragraph-text {
+      font-size: 1.2em;
+      font-weight: var(--font-weight-semibold);
+    }
+
+    &.is-heading-3 .office-paragraph-text,
+    &.is-heading-4 .office-paragraph-text,
+    &.is-heading-5 .office-paragraph-text,
+    &.is-heading-6 .office-paragraph-text {
+      font-size: 1.05em;
+      font-weight: var(--font-weight-semibold);
+    }
+  }
+
+  .office-diff-marker {
+    width: 24px;
+    flex-shrink: 0;
+    text-align: center;
+    font-family: var(--font-family-monospace);
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary-color);
+    padding: 4px 0;
+    user-select: none;
+  }
+
+  .office-diff-block-content {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 4px var(--spacing);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .office-list-bullet {
+    margin-right: 6px;
+    color: var(--text-secondary-color);
+  }
+
+  .office-diff-table-wrapper {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    padding: var(--spacing-half);
+  }
+
+  .office-word-table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: var(--font-size);
+
+    .office-table-cell {
+      border: 1px solid var(--diff-border-color);
+      padding: 4px 8px;
+      vertical-align: top;
+      white-space: pre-wrap;
+      word-break: break-word;
+
+      &.status-added {
+        background: var(--diff-add-background-color);
+      }
+
+      &.status-removed {
+        background: var(--diff-delete-background-color);
+      }
+
+      &.status-modified {
+        background: var(--box-alt-background-color);
+      }
+    }
+
+    .office-table-row.status-added .office-table-cell {
+      background: var(--diff-add-background-color);
+    }
+
+    .office-table-row.status-removed .office-table-cell {
+      background: var(--diff-delete-background-color);
+    }
+  }
+
+  .office-diff-collapsed-run {
+    padding: var(--spacing-half) 0;
+    text-align: center;
+  }
+
+  // Excel worksheet grid
+  .office-excel-diff {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing);
+  }
+
+  .office-sheet-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    border-bottom: 1px solid var(--diff-border-color);
+    padding-bottom: var(--spacing-half);
+  }
+
+  .office-sheet-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border: 1px solid var(--box-border-color);
+    border-radius: var(--border-radius);
+    background: var(--box-alt-background-color);
+    color: var(--text-color);
+    font-size: var(--font-size);
+    cursor: pointer;
+
+    &.active {
+      background: var(--background-color);
+      border-color: var(--accent-color);
+      font-weight: var(--font-weight-semibold);
+    }
+  }
+
+  .office-sheet-badge {
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    padding: 1px 5px;
+    border-radius: 10px;
+
+    &.status-added {
+      background: var(--diff-add-inner-background-color);
+      color: var(--diff-add-text-color);
+    }
+
+    &.status-removed {
+      background: var(--diff-delete-inner-background-color);
+      color: var(--diff-delete-text-color);
+    }
+
+    &.status-modified {
+      background: var(--diff-hunk-background-color);
+      color: var(--diff-text-color);
+    }
+  }
+
+  .office-excel-grid-scroll {
+    overflow: auto;
+    border: 1px solid var(--diff-border-color);
+    border-radius: var(--border-radius);
+  }
+
+  .office-excel-grid {
+    border-collapse: collapse;
+    font-family: var(--font-family-monospace);
+    font-size: var(--font-size-sm);
+    min-width: 100%;
+
+    th,
+    td {
+      border: 1px solid var(--diff-border-color);
+      padding: 4px 8px;
+      text-align: left;
+      vertical-align: top;
+      max-width: 280px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .office-excel-corner,
+    .office-excel-col-header,
+    .office-excel-row-header {
+      background: var(--box-alt-background-color);
+      color: var(--text-secondary-color);
+      font-weight: var(--font-weight-semibold);
+      text-align: center;
+      user-select: none;
+    }
+
+    .office-excel-row-header {
+      min-width: 40px;
+      white-space: nowrap;
+    }
+
+    .office-excel-row.status-added .office-excel-cell,
+    .office-excel-cell.status-added {
+      background: var(--diff-add-background-color);
+    }
+
+    .office-excel-row.status-removed .office-excel-cell,
+    .office-excel-cell.status-removed {
+      background: var(--diff-delete-background-color);
+    }
+
+    .office-excel-cell.status-modified {
+      background: var(--diff-hunk-background-color);
+    }
+
+    .office-cell-diff-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .office-cell-old {
+      background: var(--diff-delete-inner-background-color);
+      color: var(--diff-delete-text-color);
+      padding: 0 3px;
+      border-radius: 2px;
+    }
+
+    .office-cell-new {
+      background: var(--diff-add-inner-background-color);
+      color: var(--diff-add-text-color);
+      padding: 0 3px;
+      border-radius: 2px;
+    }
+
+    .office-cell-formula {
+      display: block;
+      font-size: var(--font-size-xs);
+      color: var(--text-secondary-color);
+    }
+
+    .office-excel-collapsed-row td {
+      text-align: center;
+      background: var(--box-alt-background-color);
+      padding: 4px;
+    }
+  }
+
+  // PowerPoint slide cards
+  .office-powerpoint-diff {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing);
+  }
+
+  .office-slide-card {
+    border: 1px solid var(--diff-border-color);
+    border-radius: var(--border-radius);
+    overflow: hidden;
+
+    &.status-added {
+      border-color: var(--diff-add-border-color);
+    }
+
+    &.status-removed {
+      border-color: var(--diff-delete-border-color);
+    }
+
+    &.status-modified {
+      border-color: var(--color-modified);
+    }
+  }
+
+  .office-slide-header {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing);
+    padding: var(--spacing-half) var(--spacing);
+    background: var(--box-alt-background-color);
+    border-bottom: 1px solid var(--diff-border-color);
+  }
+
+  .office-slide-number {
+    font-family: var(--font-family-monospace);
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary-color);
+    flex-shrink: 0;
+  }
+
+  .office-slide-title {
+    font-weight: var(--font-weight-semibold);
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .office-slide-status-badge {
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    padding: 2px 6px;
+    border-radius: 3px;
+    flex-shrink: 0;
+
+    &.status-added {
+      background: var(--diff-add-inner-background-color);
+      color: var(--diff-add-text-color);
+    }
+
+    &.status-removed {
+      background: var(--diff-delete-inner-background-color);
+      color: var(--diff-delete-text-color);
+    }
+
+    &.status-modified {
+      background: var(--diff-hunk-background-color);
+      color: var(--diff-text-color);
+    }
+
+    &.status-unchanged {
+      background: var(--background-color);
+      color: var(--text-secondary-color);
+      border: 1px solid var(--box-border-color);
+    }
+  }
+
+  .office-slide-body {
+    padding: var(--spacing-half);
+  }
+
+  .office-slide-notes {
+    margin-top: var(--spacing);
+    padding-top: var(--spacing-half);
+    border-top: 1px dashed var(--diff-border-color);
+  }
+
+  .office-slide-notes-label {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--text-secondary-color);
+    margin-bottom: var(--spacing-third);
+  }
+}

@@ -397,7 +397,7 @@ describe('git/diff', () => {
       assert(second.lines[7].text.includes('+vel sagittis nisl rutrum.'))
     })
 
-    it('displays a binary diff for a docx file', async t => {
+    it('displays an Office document diff for a docx file', async t => {
       const repositoryPath = await setupFixtureRepository(
         t,
         'diff-rendering-docx'
@@ -411,6 +411,26 @@ describe('git/diff', () => {
 
       const diff = await getWorkingDirectoryDiff(repo, files[0])
 
+      assert.equal(diff.kind, DiffType.OfficeDocument)
+      if (diff.kind !== DiffType.OfficeDocument) {
+        return
+      }
+
+      assert.equal(diff.documentKind, 'word')
+      assert.ok(diff.diff !== undefined)
+      assert.equal(diff.diff.documentKind, 'word')
+    })
+
+    it('displays a binary diff for an unknown binary file', async t => {
+      const repo = await setupEmptyRepository(t)
+      await writeFile(path.join(repo.path, 'data.bin'), Buffer.from([0x00, 0x01, 0x02, 0x03]))
+
+      const status = await getStatusOrThrow(repo)
+      const files = status.workingDirectory.files
+
+      assert.equal(files.length, 1)
+
+      const diff = await getWorkingDirectoryDiff(repo, files[0])
       assert.equal(diff.kind, DiffType.Binary)
     })
 

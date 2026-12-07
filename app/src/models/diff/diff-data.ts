@@ -1,6 +1,7 @@
 import { DiffHunk } from './raw-diff'
 import { Image } from './image'
 import { SubmoduleStatus } from '../status'
+import { OfficeDocumentDiffResult, OfficeDocumentKind } from './office-diff'
 /**
  * V8 has a limit on the size of string it can create, and unless we want to
  * trigger an unhandled exception we need to do the encoding conversion by hand
@@ -20,6 +21,8 @@ export enum DiffType {
   LargeText,
   /** Diff that will not be rendered */
   Unrenderable,
+  /** Changes to an Office document (Word, Excel, PowerPoint), which can be diffed in the app */
+  OfficeDocument,
 }
 
 type LineEnding = 'CR' | 'LF' | 'CRLF'
@@ -118,6 +121,29 @@ export interface IUnrenderableDiff {
   readonly kind: DiffType.Unrenderable
 }
 
+/** Data returned as part of a Microsoft Office document diff in Desktop */
+export interface IOfficeDocumentDiff {
+  readonly kind: DiffType.OfficeDocument
+
+  /** The family of Office document (Word, Excel, or PowerPoint) */
+  readonly documentKind: OfficeDocumentKind
+
+  /** Byte size of the previous version of the file, if present */
+  readonly previousSize?: number
+
+  /** Byte size of the current version of the file, if present */
+  readonly currentSize?: number
+
+  /** Whether the file is in a merge/rebase conflict state */
+  readonly isConflicted?: boolean
+
+  /** Structured diff result when parsing and diffing succeeded */
+  readonly diff?: OfficeDocumentDiffResult
+
+  /** Friendly error description if the document could not be parsed inline */
+  readonly error?: string
+}
+
 /** The union of diff types that can be rendered in Desktop */
 export type IDiff =
   | ITextDiff
@@ -126,3 +152,4 @@ export type IDiff =
   | ISubmoduleDiff
   | ILargeTextDiff
   | IUnrenderableDiff
+  | IOfficeDocumentDiff

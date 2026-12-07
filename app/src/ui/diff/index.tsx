@@ -16,6 +16,7 @@ import {
   DiffType,
   IDiff,
   IImageDiff,
+  IOfficeDocumentDiff,
   ITextDiff,
   ILargeTextDiff,
   ImageDiffType,
@@ -31,6 +32,7 @@ import { BinaryFile } from './binary-file'
 import { SideBySideDiff } from './side-by-side-diff'
 import { IFileContents } from './syntax-highlighting'
 import { SubmoduleDiff } from './submodule-diff'
+import { OfficeDocumentDiff } from './office-diff'
 import { Octicon } from '../octicons'
 import * as OcticonSymbol from '../octicons/octicons.generated'
 
@@ -140,6 +142,8 @@ export class Diff extends React.Component<IDiffProps, IDiffState> {
       }
       case DiffType.Unrenderable:
         return this.renderUnrenderableDiff()
+      case DiffType.OfficeDocument:
+        return this.renderOfficeDocument(diff)
       default:
         return assertNever(diff, `Unsupported diff type: ${diff}`)
     }
@@ -278,6 +282,17 @@ export class Diff extends React.Component<IDiffProps, IDiffState> {
       <BinaryFile
         path={this.props.file.path}
         repository={this.props.repository}
+        onOpenBinaryFile={this.props.onOpenBinaryFile}
+      />
+    )
+  }
+
+  private renderOfficeDocument(diff: IOfficeDocumentDiff) {
+    return (
+      <OfficeDocumentDiff
+        repository={this.props.repository}
+        file={this.props.file}
+        diff={diff}
         onOpenBinaryFile={this.props.onOpenBinaryFile}
       />
     )

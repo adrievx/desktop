@@ -1,6 +1,6 @@
 import * as Path from 'path'
 
-import { getBlobContents } from './show'
+import { getBlobContents, getPartialBlobContents } from './show'
 
 import { Repository } from '../../models/repository'
 import {
@@ -15,6 +15,7 @@ import {
   IRawDiff,
   IDiff,
   IImageDiff,
+  IOfficeDocumentDiff,
   Image,
   LineEndingsChange,
   parseLineEndingText,
@@ -23,7 +24,13 @@ import {
 
 import { DiffParser } from '../diff-parser'
 import { getOldPathOrDefault } from '../get-old-path'
-import { readFile, writeFile, unlink } from 'fs/promises'
+import { readFile, stat, writeFile, unlink } from 'fs/promises'
+import {
+  diffOfficeDocuments,
+  getOfficeDocumentKind,
+  isOfficeDocumentExtension,
+  MaxOfficeDocumentBytes,
+} from '../office-diff'
 import { getTempFilePath } from '../file-system'
 import { forceUnwrap } from '../fatal-error'
 import { git } from './core'
@@ -690,6 +697,153 @@ async function getImageDiff(
   }
 }
 
+async function readWorkingDirectoryOfficeFile(
+  repository: Repository,
+  filePath: string
+): Promise<{
+  readonly buffer: Buffer | null
+  readonly size?: number
+  readonly tooLarge?: boolean
+}> {
+  const fullPath = Path.join(repository.path, filePath)
+  const info = await stat(fullPath)
+  if (info.size > MaxOfficeDocumentBytes) {
+    return { buffer: null, size: info.size, tooLarge: true }
+  }
+  const buffer = await readFile(fullPath)
+  return { buffer, size: buffer.length }
+}
+
+async function readBlobOfficeFile(
+  repository: Repository,
+  commitish: string,
+  filePath: string
+): Promise<{
+  readonly buffer: Buffer | null
+  readonly size?: number
+  readonly tooLarge?: boolean
+}> {
+  if (commitish === NullTreeSHA) {
+    return { buffer: null }
+  }
+  const buffer = await getPartialBlobContents(
+    repository,
+    commitish,
+    filePath,
+    MaxOfficeDocumentBytes + 1
+  )
+  if (buffer === null) {
+    return { buffer: null }
+  }
+  if (buffer.length > MaxOfficeDocumentBytes) {
+    return { buffer: null, size: buffer.length, tooLarge: true }
+  }
+  return { buffer, size: buffer.length }
+}
+
+async function getOfficeDocumentDiff(
+  repository: Repository,
+  file: FileChange,
+  newestCommitish: string
+): Promise<IOfficeDocumentDiff> {
+  const extension = Path.extname(file.path).toLowerCase()
+  const documentKind = getOfficeDocumentKind(extension) ?? 'word'
+
+  if (
+    file instanceof WorkingDirectoryFileChange &&
+    file.status.kind === AppFileStatusKind.Conflicted
+  ) {
+    return {
+      kind: DiffType.OfficeDocument,
+      documentKind,
+      isConflicted: true,
+    }
+  }
+
+  let previousRead: {
+    readonly buffer: Buffer | null
+    readonly size?: number
+    readonly tooLarge?: boolean
+  } = { buffer: null }
+  let currentRead: {
+    readonly buffer: Buffer | null
+    readonly size?: number
+    readonly tooLarge?: boolean
+  } = { buffer: null }
+
+  try {
+    if (file instanceof WorkingDirectoryFileChange) {
+      if (file.status.kind !== AppFileStatusKind.Deleted) {
+        currentRead = await readWorkingDirectoryOfficeFile(
+          repository,
+          file.path
+        )
+      }
+      if (
+        file.status.kind !== AppFileStatusKind.New &&
+        file.status.kind !== AppFileStatusKind.Untracked
+      ) {
+        previousRead = await readBlobOfficeFile(
+          repository,
+          'HEAD',
+          getOldPathOrDefault(file)
+        )
+      }
+    } else if (file instanceof CommittedFileChange) {
+      if (file.status.kind !== AppFileStatusKind.Deleted) {
+        currentRead = await readBlobOfficeFile(
+          repository,
+          newestCommitish,
+          file.path
+        )
+      }
+      if (
+        file.status.kind !== AppFileStatusKind.New &&
+        file.status.kind !== AppFileStatusKind.Untracked
+      ) {
+        previousRead = await readBlobOfficeFile(
+          repository,
+          file.parentCommitish,
+          getOldPathOrDefault(file)
+        )
+      }
+    }
+
+    if (previousRead.tooLarge || currentRead.tooLarge) {
+      return {
+        kind: DiffType.OfficeDocument,
+        documentKind,
+        previousSize: previousRead.size,
+        currentSize: currentRead.size,
+        error:
+          'This Office document is too large to diff inline (exceeds 50 MB).',
+      }
+    }
+
+    const diff = await diffOfficeDocuments(
+      extension,
+      previousRead.buffer,
+      currentRead.buffer
+    )
+
+    return {
+      kind: DiffType.OfficeDocument,
+      documentKind,
+      previousSize: previousRead.size,
+      currentSize: currentRead.size,
+      diff,
+    }
+  } catch (err) {
+    return {
+      kind: DiffType.OfficeDocument,
+      documentKind,
+      previousSize: previousRead.size,
+      currentSize: currentRead.size,
+      error: err instanceof Error ? err.message : String(err),
+    }
+  }
+}
+
 export async function convertDiff(
   repository: Repository,
   file: FileChange,
@@ -701,13 +855,14 @@ export async function convertDiff(
   const extension = Path.extname(file.path).toLowerCase()
 
   if (diff.isBinary) {
-    // some extension we don't know how to parse, never mind
-    if (!imageFileExtensions.has(extension)) {
-      return {
-        kind: DiffType.Binary,
-      }
-    } else {
+    if (imageFileExtensions.has(extension)) {
       return getImageDiff(repository, file, newestCommitish, oldestCommitish)
+    }
+    if (isOfficeDocumentExtension(extension)) {
+      return getOfficeDocumentDiff(repository, file, newestCommitish)
+    }
+    return {
+      kind: DiffType.Binary,
     }
   }
 

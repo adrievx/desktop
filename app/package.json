@@ -20,9 +20,11 @@
     "koffi": false
   },
   "dependencies": {
+    "@file-viewer/ppt": "^1.0.2",
     "@floating-ui/react-dom": "^2.1.2",
     "@github/alive-client": "^1.2.0",
     "@github/copilot-sdk": "1.0.34",
+    "@xmldom/xmldom": "^0.9.12",
     "@xterm/xterm": "^5.5.0",
     "app-path": "^3.3.0",
     "byline": "^5.0.0",
@@ -38,10 +40,12 @@
     "desktop-notifications": "file:../vendor/desktop-notifications",
     "desktop-trampoline": "file:../vendor/desktop-trampoline",
     "dexie": "^4.4.6",
+    "diff": "^9.0.0",
     "dompurify": "^3.5.0",
     "dugite": "^3.3.3",
     "electron-window-state": "^5.0.3",
     "event-kit": "^2.0.0",
+    "fflate": "^0.8.4",
     "focus-trap-react": "^8.1.0",
     "fs-admin": "^0.19.0",
     "fuzzaldrin-plus": "^0.6.0",
@@ -73,7 +77,9 @@
     "untildify": "^3.0.2",
     "which": "^5.0.0",
     "windows-argv-parser": "file:../vendor/windows-argv-parser",
-    "winston": "^3.6.0"
+    "winston": "^3.6.0",
+    "word-extractor": "^1.0.4",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@testing-library/dom": "8.20.1",
