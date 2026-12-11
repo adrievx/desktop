@@ -27,6 +27,7 @@ export type RepositoryListGroup =
       | { kind: 'other' }
       | { kind: 'dotcom'; owner: Owner }
       | { kind: 'enterprise'; host: string }
+      | { kind: 'remote'; host: string; group: string }
     ))
 
 const getBaseGroupKey = (group: RepositoryListGroup) => {
@@ -38,8 +39,10 @@ const getBaseGroupKey = (group: RepositoryListGroup) => {
       return `1:dotcom:${group.owner.login}`
     case 'enterprise':
       return `2:enterprise:${group.host}`
+    case 'remote':
+      return `3:remote:${group.host}:${group.group}`
     case 'other':
-      return `3:other`
+      return `4:other`
     default:
       assertNever(group, `Unknown repository group kind ${kind}`)
   }
@@ -69,9 +72,52 @@ const recentRepositoriesThreshold = 7
 const getHostForRepository = (repo: RepositoryWithGitHubRepository) =>
   new URL(getHTMLURL(repo.gitHubRepository.endpoint)).host
 
+interface IRemoteRepositoryGroup {
+  readonly host: string
+  readonly group: string
+}
+
+function parseRemoteRepositoryGroup(remoteUrl: string): IRemoteRepositoryGroup | null {
+  const parsePath = (host: string, path: string) => {
+    const parts = path
+      .replace(/^\/+/, '')
+      .split('/')
+      .filter(part => part.length > 0)
+
+    if (host.length === 0 || parts.length < 2) {
+      return null
+    }
+
+    const normalizedHost = host.toLowerCase()
+    if (normalizedHost === 'github.com') {
+      return null
+    }
+
+    const group =
+      normalizedHost === 'ssh.dev.azure.com' &&
+      parts[0].toLowerCase() === 'v3' &&
+      parts.length >= 4 ? parts[1] : parts[0]
+
+    return { host: normalizedHost, group }
+  }
+
+  try {
+    const url = new URL(remoteUrl)
+    if (url.protocol !== 'http:' && url.protocol !== 'https:' && url.protocol !== 'git:' && url.protocol !== 'ssh:') {
+      return null
+    }
+
+    return parsePath(url.host, url.pathname)
+  } catch {
+    const scpMatch = /^(?:[^@/:]+@)?([^/:]+):(.+)$/.exec(remoteUrl)
+    return scpMatch === null ? null : parsePath(scpMatch[1], scpMatch[2])
+  }
+}
+
 const getGroupForRepository = (
   repo: Repositoryish,
-  multiAccountEndpoints: ReadonlySet<string>
+  multiAccountEndpoints: ReadonlySet<string>,
+  remoteUrl: string | undefined
 ): RepositoryListGroup => {
   if (repo instanceof Repository && isRepositoryWithGitHubRepository(repo)) {
     const accountLogin = multiAccountEndpoints.has(
@@ -83,6 +129,19 @@ const getGroupForRepository = (
       ? { kind: 'dotcom', owner: repo.gitHubRepository.owner, accountLogin }
       : { kind: 'enterprise', host: getHostForRepository(repo), accountLogin }
   }
+
+  const remoteGroup = parseRemoteRepositoryGroup(
+    repo instanceof CloningRepository ? repo.url : remoteUrl ?? ''
+  )
+  if (remoteGroup !== null) {
+    return {
+      kind: 'remote',
+      ...remoteGroup,
+      accountLogin:
+        repo instanceof Repository ? repo.login ?? undefined : undefined,
+    }
+  }
+
   return {
     kind: 'other',
     accountLogin:
@@ -150,7 +209,14 @@ export function groupRepositories(
       addToGroup({ kind: 'recent' }, repo)
     }
 
-    addToGroup(getGroupForRepository(repo, multiAccountEndpoints), repo)
+    addToGroup(
+      getGroupForRepository(
+        repo,
+        multiAccountEndpoints,
+        localRepositoryStateLookup.get(repo.id)?.remoteUrl
+      ),
+      repo
+    )
   }
 
   return Array.from(groups)
@@ -215,7 +281,7 @@ const toSortedListItems = (
           // already grouped by owner. If the repository is in the 'recent'
           // group and has a duplicate name in any group, we need to
           // disambiguate it.
-          ((groupNames.get(title) ?? 0) > 1 && group.kind === 'enterprise') ||
+          ((groupNames.get(title) ?? 0) > 1 && (group.kind === 'enterprise' || group.kind === 'remote')) ||
           ((allNames.get(title) ?? 0) > 1 && group.kind === 'recent'),
         aheadBehind: repoState?.aheadBehind ?? null,
         changedFilesCount: repoState?.changedFilesCount ?? 0,

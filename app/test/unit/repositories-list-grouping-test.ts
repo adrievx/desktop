@@ -223,6 +223,152 @@ describe('repository list grouping', () => {
     assert.equal(item.repository.path, 'repo1')
   })
 
+  it('groups non-GitHub remotes by host and top-level group', () => {
+    const gitLabAlphaA = new Repository('alpha-a', 20, null, false)
+    const gitLabAlphaB = new Repository('alpha-b', 21, null, false)
+    const gitLabBeta = new Repository('beta', 22, null, false)
+    const azureDevOps = new Repository('azure', 23, null, false)
+    const visualStudio = new Repository('visual-studio', 24, null, false)
+    const local = new Repository('local', 25, null, false)
+    const azureSsh = new Repository('azure-ssh', 26, null, false)
+    const states = new Map<number, ILocalRepositoryState>([
+      [
+        gitLabAlphaA.id,
+        {
+          aheadBehind: null,
+          changedFilesCount: 0,
+          remoteUrl: 'https://gitlab.example.com/alpha/repo-a.git',
+        },
+      ],
+      [
+        gitLabAlphaB.id,
+        {
+          aheadBehind: null,
+          changedFilesCount: 0,
+          remoteUrl: 'git@gitlab.example.com:alpha/repo-b.git',
+        },
+      ],
+      [
+        gitLabBeta.id,
+        {
+          aheadBehind: null,
+          changedFilesCount: 0,
+          remoteUrl: 'ssh://git@gitlab.example.com/beta/repo-c.git',
+        },
+      ],
+      [
+        azureDevOps.id,
+        {
+          aheadBehind: null,
+          changedFilesCount: 0,
+          remoteUrl: 'https://dev.azure.com/engineering/_git/desktop',
+        },
+      ],
+      [
+        visualStudio.id,
+        {
+          aheadBehind: null,
+          changedFilesCount: 0,
+          remoteUrl: 'https://contoso.visualstudio.com/platform/_git/desktop',
+        },
+      ],
+      [
+        azureSsh.id,
+        {
+          aheadBehind: null,
+          changedFilesCount: 0,
+          remoteUrl: 'git@ssh.dev.azure.com:v3/engineering/platform/desktop',
+        },
+      ],
+    ])
+
+    const grouped = groupRepositories(
+      [
+        gitLabAlphaA,
+        gitLabAlphaB,
+        gitLabBeta,
+        azureDevOps,
+        visualStudio,
+        azureSsh,
+        local,
+      ],
+      states,
+      []
+    )
+
+    assert.deepStrictEqual(
+      grouped.map(group => ({
+        identifier: group.identifier,
+        ids: group.items.map(item => item.repository.id),
+      })),
+      [
+        {
+          identifier: {
+            kind: 'remote',
+            host: 'contoso.visualstudio.com',
+            group: 'platform',
+            accountLogin: undefined,
+          },
+          ids: [24],
+        },
+        {
+          identifier: {
+            kind: 'remote',
+            host: 'dev.azure.com',
+            group: 'engineering',
+            accountLogin: undefined,
+          },
+          ids: [23],
+        },
+        {
+          identifier: {
+            kind: 'remote',
+            host: 'gitlab.example.com',
+            group: 'alpha',
+            accountLogin: undefined,
+          },
+          ids: [20, 21],
+        },
+        {
+          identifier: {
+            kind: 'remote',
+            host: 'gitlab.example.com',
+            group: 'beta',
+            accountLogin: undefined,
+          },
+          ids: [22],
+        },
+        {
+          identifier: {
+            kind: 'remote',
+            host: 'ssh.dev.azure.com',
+            group: 'engineering',
+            accountLogin: undefined,
+          },
+          ids: [26],
+        },
+        {
+          identifier: { kind: 'other', accountLogin: undefined },
+          ids: [25],
+        },
+      ]
+    )
+  })
+
+  it('groups a cloning non-GitHub repository by its URL', () => {
+    const cloning = new CloningRepository(
+      '/cloning',
+      'https://gitlab.example.com/team/cloning.git'
+    )
+    const grouped = groupRepositories([cloning], cache, [])
+
+    assert.strictEqual(grouped[0].identifier.kind, 'remote')
+    if (grouped[0].identifier.kind === 'remote') {
+      assert.strictEqual(grouped[0].identifier.host, 'gitlab.example.com')
+      assert.strictEqual(grouped[0].identifier.group, 'team')
+    }
+  })
+
   it('sorts repositories alphabetically within each group', () => {
     const repoA = new Repository('a', 1, null, false)
     const repoB = new Repository(

@@ -197,6 +197,9 @@ export interface ILocalRepositoryState {
    * The number of uncommitted changes currently in the repository.
    */
   readonly changedFilesCount: number
+
+  /** The default remote URL, used to group non-GitHub repositories. */
+  readonly remoteUrl?: string
 }
 
 /**

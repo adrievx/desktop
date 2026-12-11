@@ -265,6 +265,8 @@ export class RepositoriesList extends React.Component<
           }`
     if (kind === 'enterprise') {
       return group.host + qualifier
+    } else if (kind === 'remote') {
+      return `${group.host} › ${group.group}${qualifier}`
     } else if (kind === 'other') {
       return 'Other' + qualifier
     } else if (kind === 'dotcom') {

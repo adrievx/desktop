@@ -3262,13 +3262,14 @@ export class AppStore extends TypedBaseStore<IAppState> {
       clearPartialState,
       propagateErrors,
       async () => {
-        const status = await this.gitStoreCache
-          .get(repository)
-          .loadStatus({ propagateErrors })
-        this.updateSidebarIndicator(repository, status)
+        const gitStore = this.gitStoreCache.get(repository)
+        const status = await gitStore.loadStatus({ propagateErrors })
+        this.updateSidebarIndicator(repository, status, gitStore.defaultRemote?.url)
+        
         if (status === null) {
           this.emitUpdate()
         }
+        
         return status
       },
       status => this.publishRepositoryStatus(repository, status)
@@ -4502,6 +4503,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
 
     // loadBranches needs the default remote to determine the default branch
     await gitStore.loadRemotes()
+    this.updateSidebarIndicator(repository, status, gitStore.defaultRemote?.url)
     await gitStore.loadBranches()
 
     const section = state.selectedSection
@@ -4571,7 +4573,8 @@ export class AppStore extends TypedBaseStore<IAppState> {
    */
   private updateSidebarIndicator(
     repository: Repository,
-    status: IStatusResult | null
+    status: IStatusResult | null,
+    remoteUrl?: string
   ): void {
     const lookup = this.localRepositoryStateLookup
 
@@ -4588,6 +4591,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
     lookup.set(repository.id, {
       aheadBehind: status.branchAheadBehind || null,
       changedFilesCount: status.workingDirectory.files.length,
+      ...(remoteUrl !== undefined ? { remoteUrl } : undefined),
     })
   }
   /**
@@ -4626,7 +4630,8 @@ export class AppStore extends TypedBaseStore<IAppState> {
       return
     }
 
-    this.updateSidebarIndicator(repository, status)
+    await gitStore.loadRemotes()
+    this.updateSidebarIndicator(repository, status, gitStore.defaultRemote?.url)
     this.emitUpdate()
 
     if (
@@ -4651,6 +4656,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
         // We don't need to update changedFilesCount here since it was already
         // set when calling `updateSidebarIndicator()` with the status object.
         changedFilesCount: existing?.changedFilesCount ?? 0,
+        ...(existing?.remoteUrl !== undefined ? { remoteUrl: existing.remoteUrl } : undefined),
       })
       this.emitUpdate()
     }
